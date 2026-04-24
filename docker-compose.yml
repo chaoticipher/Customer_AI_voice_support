@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017/
+      - MONGO_DB_NAME=Customer_Supportvoicebot
+      - APP_ENV=development
+    env_file:
+      - .env
+    depends_on:
+      - mongodb
+    volumes:
+      - .:/app
+    # If .env does not exist, you can comment out the env_file section
+    # and provide the necessary environment variables directly in environment:
+    # - OPENAI_API_KEY=your_key_here
+    # - AWS_ACCESS_KEY=your_key_here
+    # - AWS_SECRET_KEY=your_key_here
+
+  mongodb:
+    image: mongo:6.0
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+
+volumes:
+  mongodb_data:
