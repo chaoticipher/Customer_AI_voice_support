@@ -1,65 +1,63 @@
-AI Voice Customer Support Agent
+# 🎙️ AI Voice Customer Support Agent
 
-An AI-powered **voice-enabled customer support system** for e-commerce platforms like Myntra/Flipkart.
-This bot can handle **order tracking, returns, exchanges, refunds, and customer queries** using natural voice interaction.
+> An LLM-powered inbound voice agent that autonomously handles customer support calls for e-commerce platforms — resolving order tracking, returns, exchanges, and refunds in real time without human intervention.
 
 ---
 
 ## 🚀 Features
 
-* 🎤 **Voice-enabled interaction (Speech-to-Text + Text-to-Speech)**
-* 🤖 **AI-powered responses using OpenAI**
-* 🔊 **AWS Polly for natural voice output**
-* 🧠 **Context-aware conversation (remembers user & ticket details)**
-* 📦 **Order Management**
-
-  * Order Tracking
-  * Return Requests
-  * Exchange Requests
-  * Refund Queries
-* 🎫 **Ticket System**
-
-  * Auto ticket generation (RE / RF / EX format)
-  * Ticket status tracking
-  * Ticket cancellation
-* ⚡ **Smart Features**
-
-  * Voice interruption (barge-in)
-  * Low latency responses
-  * No hallucination (strict DB-based answers)
-* 🗄️ **MongoDB Atlas Integration**
-* 💻 **Interactive UI with real-time updates**
+| Category | Capability |
+|---|---|
+| 🎤 Voice Pipeline | STT via Web Speech API + TTS via AWS Polly |
+| 🤖 AI Engine | OpenAI chat completions with engineered system prompts |
+| 🧠 Context Memory | Stateful multi-turn conversation management per session |
+| 📦 Order Management | Tracking, returns, exchanges, refund queries |
+| 🎫 Ticket System | Auto-generated ticket IDs — RE / RF / EX format |
+| ⚡ Smart Handling | Barge-in support, low-latency responses, zero hallucination |
+| 🗄️ Database | MongoDB Atlas with DB-grounded response architecture |
+| 🐳 Deployment | Dockerized for cloud-ready, multi-tenant deployment |
 
 ---
 
 ## 🧠 Tech Stack
 
-| Layer     | Technology Used                   |
-| --------- | --------------------------------- |
-| Frontend  | HTML, JavaScript (Web Speech API) |
-| Backend   | FastAPI (Python)                  |
-| AI Engine | OpenAI API                        |
-| Voice     | AWS Polly                         |
-| Database  | MongoDB Atlas                     |
+| Layer | Technology |
+|---|---|
+| Frontend | React.js, Tailwind CSS, Web Speech API |
+| Backend | FastAPI (Python) |
+| AI Engine | OpenAI API |
+| Voice Output | AWS Polly |
+| Database | MongoDB Atlas |
+| Containerization | Docker, Docker Compose |
 
 ---
 
 ## 📂 Project Structure
 
 ```
-styleshop-bot/
+customer-voice-agent/
 │
 ├── backend/
-│   ├── config/
-│   ├── routes/
-│   ├── services/
-│   ├── models/
-│   ├── utils/
-│   └── main.py
+│   ├── config/          # DB and environment config
+│   ├── routes/          # API route definitions
+│   ├── services/        # Business logic layer
+│   ├── models/          # Pydantic data models
+│   ├── utils/           # Helper functions
+│   └── main.py          # FastAPI entry point
 │
 ├── frontend/
-│   └── index.html
+│   ├── public/
+│   ├── src/
+│   │   ├── components/  # Reusable UI components
+│   │   ├── hooks/       # Custom React hooks (voice, session)
+│   │   ├── services/    # API service calls
+│   │   └── App.jsx      # Root component
+│   ├── package.json
+│   └── vite.config.js
 │
+├── docker-compose.yml
+├── Dockerfile.backend
+├── Dockerfile.frontend
 ├── .env.example
 ├── requirements.txt
 └── README.md
@@ -69,131 +67,163 @@ styleshop-bot/
 
 ## ⚙️ Setup Instructions
 
-### 1️⃣ Clone Repository
+### Prerequisites
 
-```bash
-git clone https://github.com/your-username/styleshop-bot.git
-cd styleshop-bot
-```
+- Python 3.10+
+- Node.js 18+
+- Docker and Docker Compose
+- MongoDB Atlas account
+- OpenAI API key
+- AWS credentials (for Polly)
 
 ---
 
-### 2️⃣ Create Virtual Environment
+### Option A — Run with Docker (Recommended)
 
 ```bash
+# 1. Clone the repository
+git clone https://github.com/chaoticipher/Customer_AI_voice_support.git
+cd Customer_AI_voice_support
+
+# 2. Create your environment file
+cp .env.example .env
+# Fill in your keys in .env
+
+# 3. Start all services
+docker-compose up --build
+```
+
+Frontend: `http://localhost:5173`  
+Backend: `http://localhost:8000`  
+API Docs: `http://localhost:8000/docs`
+
+---
+
+### Option B — Run Locally
+
+#### Backend
+
+```bash
+# Create and activate virtual environment
 python -m venv venv
-venv\Scripts\activate   # Windows
-```
 
----
+source venv/bin/activate        # macOS / Linux
+venv\Scripts\activate           # Windows
 
-### 3️⃣ Install Dependencies
-
-```bash
+# Install dependencies
 pip install -r requirements.txt
-```
 
----
-
-### 4️⃣ Setup Environment Variables
-
-Create `.env` file:
-
-```env
-OPENAI_API_KEY=your_openai_key
-AWS_ACCESS_KEY=your_aws_key
-AWS_SECRET_KEY=your_aws_secret
-MONGO_URI=your_mongodb_uri
-```
-
----
-
-### 5️⃣ Run Backend
-
-```bash
+# Start the backend server
 uvicorn backend.main:app --reload
 ```
 
+#### Frontend
+
+```bash
+cd frontend
+
+npm install
+
+npm run dev
+```
+
 ---
 
-### 6️⃣ Run Frontend
+### Environment Variables
 
-Open:
+Create a `.env` file at the root (refer to `.env.example`):
+
+```env
+OPENAI_API_KEY=your_openai_key
+AWS_ACCESS_KEY=your_aws_access_key
+AWS_SECRET_KEY=your_aws_secret_key
+AWS_REGION=ap-south-1
+MONGO_URI=your_mongodb_atlas_uri
+```
+
+---
+
+## 🔄 How It Works
 
 ```
-frontend/index.html
+Customer speaks
+      ↓
+Web Speech API (STT) — captures voice in browser
+      ↓
+FastAPI backend — manages session context + intent routing
+      ↓
+OpenAI API — generates DB-grounded response via system prompt
+      ↓
+MongoDB Atlas — validates order data, creates/fetches tickets
+      ↓
+AWS Polly (TTS) — converts response to natural speech
+      ↓
+Customer hears the answer
 ```
 
 ---
 
-## 🧪 Example Use Cases
+## 🧪 Example Flows
 
-### 🎯 Return Flow
+### Return Request
 
-* User: "I want to return my product"
-* Bot:
+```
+Customer : "I want to return my order"
+Agent    : "Could I have your name and order ID?"
+Customer : "Harsh, order ORD-9921"
+Agent    : Fetches order → validates eligibility → generates ticket RE4821
+Agent    : "Your return has been registered. Ticket ID is RE4821."
+```
 
-  * Asks name & order ID
-  * Fetches order from DB
-  * Checks return eligibility
-  * Creates ticket → `RE1234`
+### Exchange Suggestion
 
----
+```
+Customer : "The size doesn't fit, I want a return"
+Agent    : "I can arrange an exchange for a different size — would that work?"
+```
 
-### 🎯 Exchange Suggestion
+### Ticket Status
 
-* If reason = size issue
-  → Bot suggests exchange instead of return
-
----
-
-### 🎯 Ticket Tracking
-
-* User: "Check my return status"
-* Bot:
-
-  * Asks ticket ID
-  * Fetches data from DB
-  * Responds with status
+```
+Customer : "What's the status of my return?"
+Agent    : "Could you share your ticket ID?"
+Customer : "RE4821"
+Agent    : Fetches from DB → "Your return is currently being processed."
+```
 
 ---
 
-## 🔥 Advanced Capabilities
+## 🏗️ Architecture Highlights
 
-* 🧠 Context Memory (remembers previous conversation)
-* 🎤 Voice Interruption (user can interrupt bot anytime)
-* ⚡ Auto-recovery mic system (no freeze)
-* 🔍 Smart product matching
-* 🚫 No hallucination responses
-
----
-
-## ⚠️ Security Note
-
-* Do NOT push `.env` file
-* Always rotate API keys if exposed
-* Use `.env.example` for sharing configs
+- **Zero hallucination** — AI responses are strictly grounded in MongoDB order data; the model never generates transactional information from memory
+- **Stateful sessions** — multi-turn conversation context is maintained per call session in FastAPI, enabling coherent dialogue across sequential intents
+- **Structured ticket engine** — return (RE), exchange (EX), and refund (RF) flows each have eligibility checks and auto-generated IDs enforced at the service layer
+- **Modular backend** — clean separation across `routes`, `services`, `models`, and `utils` for maintainability and extensibility
 
 ---
 
-## 📸 Demo (Optional)
+## ⚠️ Security
 
-*Add screenshots or demo video here*
+- Never commit your `.env` file — it is listed in `.gitignore`
+- Use `.env.example` to share config structure without exposing secrets
+- Rotate API keys immediately if accidentally exposed
+- All inference endpoints require structured request-response validation via Pydantic
 
 ---
 
-## 🤝 Contribution
+## 🤝 Contributing
 
-Feel free to fork and improve this project.
+Contributions are welcome. Please open an issue first to discuss proposed changes, then submit a pull request against the `main` branch.
 
 ---
 
 ## 👨‍💻 Author
 
-**Siddhant Singh**
+**Harsh Dwivedi**  
+[GitHub](https://github.com/chaoticipher)
 
 ---
 
-## ⭐ If you like this project
+## 📄 License
 
-Give it a ⭐ on GitHub!
+This project is licensed under the MIT License.
