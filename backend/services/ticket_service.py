@@ -27,5 +27,5 @@ def get_tickets_for_customer(customer_id: str) -> list[dict]:
 
 
 def ensure_indexes() -> None:
-    """Delegate to mongo_service for complaint indexes."""
+    """Delegate to mongo_service for complaint indexes initialization."""
     _ensure_complaint_indexes()

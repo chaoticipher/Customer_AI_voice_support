@@ -14,6 +14,7 @@ FAIL = "\033[91mFAIL\033[0m"
 total = passed = 0
 
 def test(label, condition, extra=""):
+    """Helper to run and record a simple test case."""
     global total, passed
     total += 1
     mark = PASS if condition else FAIL
