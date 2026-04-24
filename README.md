@@ -1,4 +1,4 @@
-# 🛍️ StyleShop AI Voice Customer Support Bot
+AI Voice Customer Support Bot
 
 An AI-powered **voice-enabled customer support system** for e-commerce platforms like Myntra/Flipkart.
 This bot can handle **order tracking, returns, exchanges, refunds, and customer queries** using natural voice interaction.
