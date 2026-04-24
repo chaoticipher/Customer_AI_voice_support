@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StyleShop Assistant</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --pri:#4f46e5;--pri-dk:#3730a3;--pri-lt:#e0e7ff;
+      --accent:#7c3aed;--bg:#0f172a;--surface:#1e293b;--surface2:#334155;
+      --border:#475569;--txt:#f1f5f9;--muted:#94a3b8;--online:#22c55e;
+      --danger:#ef4444;--warn:#f59e0b;
+      --font:-apple-system,BlinkMacSystemFont,'Segoe UI','Inter',sans-serif;
+      --anim:.28s ease;
+    }
+    html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--txt)}
+
+    /* ═══════ START SCREEN ═══════ */
+    .start-screen{
+      position:fixed;inset:0;z-index:100;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 50%,#0f172a 100%);
+      transition:opacity .5s,visibility .5s;
+    }
+    .start-screen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+    .start-logo{font-size:72px;margin-bottom:18px;animation:float 3s ease-in-out infinite}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+    .start-screen h1{font-size:32px;font-weight:800;letter-spacing:-.5px;margin-bottom:6px}
+    .start-screen p{color:var(--muted);font-size:15px;margin-bottom:36px}
+    .start-btn{
+      padding:16px 48px;background:linear-gradient(135deg,var(--pri),var(--accent));
+      border:none;border-radius:50px;color:#fff;font-size:17px;font-weight:700;
+      cursor:pointer;font-family:var(--font);
+      box-shadow:0 0 30px rgba(79,70,229,.4);
+      transition:transform .2s,box-shadow .2s;
+    }
+    .start-btn:hover{transform:scale(1.05);box-shadow:0 0 45px rgba(79,70,229,.6)}
+    .start-btn svg{vertical-align:middle;margin-right:8px}
+
+    /* ═══════ MAIN LAYOUT ═══════ */
+    .app{display:none;height:100vh;flex-direction:column}
+    .app.active{display:flex}
+
+    /* Header */
+    .header{
+      background:linear-gradient(135deg,var(--pri),var(--accent));
+      padding:14px 22px;display:flex;align-items:center;gap:14px;flex-shrink:0;
+    }
+    .header-logo{width:42px;height:42px;background:rgba(255,255,255,.15);border-radius:50%;
+      display:flex;align-items:center;justify-content:center;font-size:20px}
+    .header h1{flex:1;font-size:16px;font-weight:700;color:#fff}
+    .header-status{display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,.8);
+      background:rgba(255,255,255,.12);padding:4px 12px;border-radius:20px}
+    .status-dot{width:8px;height:8px;background:var(--online);border-radius:50%;animation:blink 2s ease infinite}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+    .end-call-btn{
+      padding:6px 16px;background:var(--danger);color:#fff;border:none;border-radius:20px;
+      font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font);transition:background .2s;
+    }
+    .end-call-btn:hover{background:#dc2626}
+
+    /* Content area */
+    .content{flex:1;display:flex;overflow:hidden}
+
+    /* ═══════ CHAT PANEL (left) ═══════ */
+    .chat-panel{flex:1;display:flex;flex-direction:column;min-width:0}
+
+    /* Avatar strip */
+    .avatar-strip{
+      padding:20px;display:flex;flex-direction:column;align-items:center;
+      background:var(--surface);border-bottom:1px solid var(--border);
+    }
+    .avatar-ring{
+      width:80px;height:80px;border-radius:50%;
+      background:conic-gradient(var(--pri),var(--accent),var(--pri));
+      padding:3px;margin-bottom:10px;
+      animation:spin 4s linear infinite;
+    }
+    .avatar-ring.idle{animation:none}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .avatar-inner{
+      width:100%;height:100%;border-radius:50%;background:var(--surface);
+      display:flex;align-items:center;justify-content:center;font-size:34px;
+    }
+    .avatar-label{font-size:13px;color:var(--muted)}
+    .avatar-label.listening{color:var(--online)}
+    .avatar-label.speaking{color:var(--accent)}
+
+    /* Messages */
+    .messages{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+    .messages::-webkit-scrollbar{width:4px}
+    .messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+    .msg-row{display:flex;align-items:flex-end;gap:8px;animation:msgIn var(--anim)}
+    .msg-row.user{flex-direction:row-reverse}
+    @keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .msg-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+      font-size:13px;flex-shrink:0;background:var(--surface2)}
+    .msg-row.user .msg-avatar{background:#4c1d95}
+    .msg-body{max-width:72%;display:flex;flex-direction:column}
+    .msg-row.user .msg-body{align-items:flex-end}
+    .bubble{padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.5;word-break:break-word}
+    .msg-row.bot .bubble{background:var(--surface2);border-bottom-left-radius:4px}
+    .msg-row.user .bubble{background:var(--pri);border-bottom-right-radius:4px}
+    .msg-meta{font-size:10px;color:var(--muted);margin-top:3px;padding:0 2px}
+    .msg-row.user .msg-meta{text-align:right}
+
+    .audio-btn{
+      display:inline-flex;align-items:center;gap:4px;margin-top:5px;padding:4px 10px;
+      background:rgba(79,70,229,.2);border:none;border-radius:12px;font-size:11px;
+      color:var(--pri-lt);cursor:pointer;font-family:var(--font);transition:background .2s;
+    }
+    .audio-btn:hover{background:rgba(79,70,229,.35)}
+    .audio-btn.playing{background:rgba(79,70,229,.35)}
+
+    /* Typing indicator */
+    .typing-row{display:flex;align-items:flex-end;gap:8px;animation:msgIn var(--anim)}
+    .typing-bubble{padding:12px 15px;background:var(--surface2);border-radius:16px;
+      border-bottom-left-radius:4px;display:flex;gap:4px;align-items:center}
+    .dot{width:6px;height:6px;background:var(--muted);border-radius:50%;animation:bounce 1.2s ease infinite}
+    .dot:nth-child(2){animation-delay:.15s}.dot:nth-child(3){animation-delay:.3s}
+    @keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+
+    /* Input area */
+    .input-area{padding:12px 16px;border-top:1px solid var(--border);background:var(--surface);flex-shrink:0}
+    .input-row{display:flex;align-items:center;gap:8px;background:var(--bg);
+      border:2px solid var(--border);border-radius:28px;padding:6px 6px 6px 16px;transition:border-color .2s}
+    .input-row:focus-within{border-color:var(--pri)}
+    #msgInput{flex:1;border:none;outline:none;background:transparent;font-family:var(--font);
+      font-size:14px;color:var(--txt);resize:none;min-height:22px;max-height:100px;line-height:1.5}
+    #msgInput::placeholder{color:var(--muted)}
+    .icon-btn{width:38px;height:38px;border-radius:50%;border:none;cursor:pointer;
+      display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+    #micBtn{background:var(--surface2);color:var(--muted);border:1.5px solid var(--border)}
+    #micBtn:hover{background:var(--pri-lt);color:var(--pri);border-color:var(--pri)}
+    #micBtn.recording{background:#451a1a;color:var(--danger);border-color:var(--danger);animation:pulse 1s infinite}
+    @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}100%{box-shadow:0 0 0 10px rgba(239,68,68,0)}}
+    #sendBtn{background:var(--pri);color:#fff}
+    #sendBtn:hover{background:var(--pri-dk);transform:scale(1.05)}
+    #sendBtn:disabled{background:var(--surface2);cursor:not-allowed;transform:none}
+
+    .chip-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+    .chip{padding:5px 12px;background:var(--surface2);color:var(--pri-lt);border:1px solid var(--border);
+      border-radius:18px;font-size:12px;cursor:pointer;font-family:var(--font);transition:all .2s}
+    .chip:hover{background:var(--pri);color:#fff;border-color:var(--pri)}
+
+    /* ═══════ SIDE PANEL (right) ═══════ */
+    .side-panel{
+      width:320px;background:var(--surface);border-left:1px solid var(--border);
+      display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0;
+    }
+    .side-section{padding:16px 18px;border-bottom:1px solid var(--border)}
+    .side-section h3{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;
+      color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+    .info-grid{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px}
+    .info-label{color:var(--muted);font-weight:600}
+    .info-value{color:var(--txt)}
+    .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
+    .badge-green{background:rgba(34,197,94,.15);color:#22c55e}
+    .badge-yellow{background:rgba(245,158,11,.15);color:#f59e0b}
+    .badge-blue{background:rgba(59,130,246,.15);color:#3b82f6}
+    .badge-red{background:rgba(239,68,68,.15);color:#ef4444}
+
+    .empty-state{text-align:center;padding:30px 20px;color:var(--muted);font-size:13px}
+    .empty-state span{display:block;font-size:32px;margin-bottom:8px}
+
+    /* ═══════ TOAST ═══════ */
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);
+      background:var(--surface);color:var(--txt);padding:10px 18px;border-radius:10px;
+      font-size:13px;opacity:0;transition:opacity .3s,transform .3s;z-index:9999;
+      border:1px solid var(--border);pointer-events:none;max-width:88vw;text-align:center}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+    /* ═══════ RESPONSIVE ═══════ */
+    @media(max-width:768px){
+      .side-panel{display:none}
+      .content{flex-direction:column}
+    }
+  </style>
+</head>
+<body>
+  <!-- ═══ START SCREEN ═══ -->
+  <div class="start-screen" id="startScreen">
+    <div class="start-logo">🛍️</div>
+    <h1>StyleShop Assistant</h1>
+    <p>AI-Powered Customer Support Voice Bot</p>
+    <button class="start-btn" id="startCallBtn">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.908.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      Start Call
+    </button>
+  </div>
+
+  <!-- ═══ MAIN APP ═══ -->
+  <div class="app" id="mainApp">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-logo">🛍️</div>
+      <h1>StyleShop Assistant</h1>
+      <div class="header-status"><div class="status-dot"></div>Live</div>
+      <button class="end-call-btn" id="endCallBtn">✕ End Call</button>
+    </header>
+
+    <div class="content">
+      <!-- Chat Panel -->
+      <div class="chat-panel">
+        <!-- Avatar -->
+        <div class="avatar-strip">
+          <div class="avatar-ring idle" id="avatarRing">
+            <div class="avatar-inner">🤖</div>
+          </div>
+          <div class="avatar-label" id="avatarLabel">Ready</div>
+        </div>
+
+        <!-- Messages -->
+        <div class="messages" id="chatMessages"></div>
+
+        <!-- Input -->
+        <div class="input-area">
+          <div class="input-row">
+            <textarea id="msgInput" placeholder="Type your message…" rows="1" maxlength="2000"></textarea>
+            <button class="icon-btn" id="micBtn" title="Voice input">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            </button>
+            <button class="icon-btn" id="sendBtn" title="Send" disabled>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </div>
+          <div class="chip-bar">
+            <button class="chip" data-msg="I want to track my order">📦 Track Order</button>
+            <button class="chip" data-msg="I need a refund">💰 Refund</button>
+            <button class="chip" data-msg="I want to return an item">↩️ Return</button>
+            <button class="chip" data-msg="I want to exchange an item">🔄 Exchange</button>
+            <button class="chip" data-msg="I have a complaint">📝 Complaint</button>
+            <button class="chip" data-msg="I want to check my ticket status">🎫 Ticket Status</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Side Panel -->
+      <div class="side-panel" id="sidePanel">
+        <!-- Customer Info -->
+        <div class="side-section" id="custSection">
+          <h3>👤 Customer</h3>
+          <div class="empty-state" id="custEmpty">
+            <span>👤</span>No customer data yet.<br>Start a conversation to load details.
+          </div>
+          <div class="info-grid" id="custGrid" style="display:none"></div>
+        </div>
+        <!-- Order Info -->
+        <div class="side-section" id="orderSection">
+          <h3>📦 Order</h3>
+          <div class="empty-state" id="orderEmpty">
+            <span>📦</span>No order data yet.
+          </div>
+          <div class="info-grid" id="orderGrid" style="display:none"></div>
+        </div>
+        <!-- Ticket Info -->
+        <div class="side-section" id="ticketSection">
+          <h3>🎫 Active Ticket</h3>
+          <div class="empty-state" id="ticketEmpty">
+            <span>🎫</span>No active ticket.
+          </div>
+          <div id="ticketInfo" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+  'use strict';
+
+  const API = '/api/v1/chat';
+
+  // ── Session ID ──────────────────────────────
+  function genId(){return 'sess_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+  let sessionId = sessionStorage.getItem('ss_sid');
+  if(!sessionId){sessionId=genId();sessionStorage.setItem('ss_sid',sessionId)}
+
+  // ── DOM refs ────────────────────────────────
+  const startScreen = document.getElementById('startScreen');
+  const mainApp     = document.getElementById('mainApp');
+  const startBtn    = document.getElementById('startCallBtn');
+  const endCallBtn  = document.getElementById('endCallBtn');
+  const msgsList    = document.getElementById('chatMessages');
+  const msgInput    = document.getElementById('msgInput');
+  const sendBtn     = document.getElementById('sendBtn');
+  const micBtn      = document.getElementById('micBtn');
+  const avatarRing  = document.getElementById('avatarRing');
+  const avatarLabel = document.getElementById('avatarLabel');
+  const toastEl     = document.getElementById('toast');
+  // Side-panel DOM
+  const custGrid    = document.getElementById('custGrid');
+  const custEmpty   = document.getElementById('custEmpty');
+  const orderGrid   = document.getElementById('orderGrid');
+  const orderEmpty  = document.getElementById('orderEmpty');
+  const ticketInfo  = document.getElementById('ticketInfo');
+  const ticketEmpty = document.getElementById('ticketEmpty');
+
+  // ── Voice state ─────────────────────────────
+  let isCallActive = false, isBotSpeaking = false;
+  let sendTimer = null, pendingText = '', isSendingMsg = false;
+  let lastBotResponse = '';           // echo filtering: last bot reply text
+
+  // ── Helpers ─────────────────────────────────
+  const ftime = (d=new Date())=>d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const scroll = ()=>msgsList.scrollTo({top:msgsList.scrollHeight,behavior:'smooth'});
+  function showToast(m,dur=3500){toastEl.textContent=m;toastEl.classList.add('show');setTimeout(()=>toastEl.classList.remove('show'),dur)}
+
+  function setAvatarState(state){
+    avatarRing.classList.toggle('idle', state==='idle');
+    avatarLabel.className = 'avatar-label' + (state==='listening'?' listening':state==='speaking'?' speaking':'');
+    avatarLabel.textContent = state==='listening'?'🎤 Listening…':state==='speaking'?'🔊 Speaking…':state==='thinking'?'💭 Thinking…':'Ready';
+  }
+
+  // ── Start / End Call ────────────────────────
+  startBtn.addEventListener('click', ()=>{
+    startScreen.classList.add('hidden');
+    mainApp.classList.add('active');
+    // Reset session
+    sessionId = genId();
+    sessionStorage.setItem('ss_sid', sessionId);
+    sessionStorage.removeItem('ss_greeted');
+    msgsList.innerHTML = '';
+    clearSidePanel();
+    isCallActive = true;
+    pendingText = '';
+    setTimeout(()=>sendMessage('Hello'),500);
+  });
+
+  endCallBtn.addEventListener('click', ()=>{
+    isCallActive = false;
+    stopAudio();
+    stopListening();
+    clearTimeout(sendTimer);
+    pendingText = '';
+    startScreen.classList.remove('hidden');
+    mainApp.classList.remove('active');
+    setAvatarState('idle');
+  });
+
+  // ── Render message ─────────────────────────
+  function renderMsg(role, text, audioB64=null){
+    const row = document.createElement('div');
+    row.className = `msg-row ${role}`;
+    row.innerHTML = `
+      <div class="msg-avatar">${role==='bot'?'🤖':'👤'}</div>
+      <div class="msg-body">
+        <div class="bubble"></div>
+        <div class="msg-meta">${ftime()}</div>
+      </div>`;
+    row.querySelector('.bubble').textContent = text;
+    if(role==='bot') lastBotResponse = text.toLowerCase().trim();
+    if(audioB64 && role==='bot'){
+      const ab = document.createElement('button');
+      ab.className='audio-btn';ab.innerHTML='🔊 Play';
+      ab.onclick=()=>playAudio(audioB64,ab);
+      row.querySelector('.msg-body').appendChild(ab);
+      setTimeout(()=>playAudio(audioB64,ab),300);
+    }
+    msgsList.appendChild(row);
+    scroll();
+  }
+
+  // ── Audio ──────────────────────────────────
+  let activeAudio = null;
+  function stopAudio(){
+    if(activeAudio){activeAudio.pause();activeAudio.currentTime=0;activeAudio=null}
+    isBotSpeaking=false;
+    setAvatarState('idle');
+  }
+
+  function playAudio(b64,btn){
+    try{
+      stopAudio();
+      const a = new Audio(`data:audio/mp3;base64,${b64}`);
+      activeAudio = a;
+      isBotSpeaking = true;
+      setAvatarState('speaking');
+      if(btn){btn.textContent='⏸ Playing…';btn.classList.add('playing')}
+      const done=()=>{isBotSpeaking=false;resetAudioBtn(btn);setAvatarState('idle');if(isCallActive)startListening()};
+      a.onended=done;
+      a.onerror=done;
+      a.play().catch(done);
+      // Keep mic open during bot speech so user can barge-in
+      if(isCallActive && !isListening) startListening();
+    }catch(e){isBotSpeaking=false;resetAudioBtn(btn);setAvatarState('idle')}
+  }
+  function resetAudioBtn(btn){if(btn){btn.innerHTML='🔊 Play';btn.classList.remove('playing')}}
+
+  // ── Typing indicator ──────────────────────
+  function showTyping(){
+    const t=document.createElement('div');t.className='typing-row';t.id='typingRow';
+    t.innerHTML='<div class="msg-avatar">🤖</div><div class="typing-bubble"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+    msgsList.appendChild(t);scroll();
+  }
+  function hideTyping(){const e=document.getElementById('typingRow');if(e)e.remove()}
+
+  // ── Side panel updates ────────────────────
+  function clearSidePanel(){
+    custGrid.style.display='none';custEmpty.style.display='';custGrid.innerHTML='';
+    orderGrid.style.display='none';orderEmpty.style.display='';orderGrid.innerHTML='';
+    ticketInfo.style.display='none';ticketEmpty.style.display='';ticketInfo.innerHTML='';
+  }
+
+  function updateCustomerPanel(data){
+    if(!data)return;
+    custEmpty.style.display='none';custGrid.style.display='';
+    custGrid.innerHTML='';
+    const fields={Name:'name','Customer ID':'customer_id',Email:'email',Phone:'phone'};
+    for(const[label,key] of Object.entries(fields)){
+      if(!data[key])continue;
+      custGrid.innerHTML+=`<span class="info-label">${label}</span><span class="info-value">${data[key]}</span>`;
+    }
+  }
+
+  function updateOrderPanel(data){
+    if(!data)return;
+    orderEmpty.style.display='none';orderGrid.style.display='';
+    orderGrid.innerHTML='';
+    const statusBadge = s=>{
+      const map={delivered:'badge-green',shipped:'badge-blue',out_for_delivery:'badge-yellow',processing:'badge-blue'};
+      return `<span class="badge ${map[s]||'badge-blue'}">${(s||'').replace(/_/g,' ')}</span>`;
+    };
+    const rows = [
+      ['Order ID', data.order_id],
+      ['Product', data.product],
+      ['Status', statusBadge(data.status)],
+      ['Price', data.price ? `₹${data.price}` : 'N/A'],
+      ['Delivery', data.delivery_date || 'N/A'],
+      ['Return Days Left', data.return_days_left ?? 'N/A'],
+      ['Return Available', data.return_available ? '<span class="badge badge-green">Yes</span>' : '<span class="badge badge-red">No</span>'],
+      ['Exchange Available', data.exchange_available ? '<span class="badge badge-green">Yes</span>' : '<span class="badge badge-red">No</span>'],
+    ];
+    for(const[l,v] of rows){
+      orderGrid.innerHTML+=`<span class="info-label">${l}</span><span class="info-value">${v}</span>`;
+    }
+  }
+
+  function updateTicketPanel(tid){
+    if(!tid)return;
+    ticketEmpty.style.display='none';ticketInfo.style.display='';
+    ticketInfo.innerHTML=`<div style="text-align:center;padding:10px"><span class="badge badge-yellow" style="font-size:14px;padding:6px 14px">${tid}</span><div style="margin-top:6px;font-size:12px;color:var(--muted)">Status: Open</div></div>`;
+  }
+
+  // ── Send message ──────────────────────────
+  async function sendMessage(text){
+    text=text.trim();if(!text)return;
+    isSendingMsg=true;
+    msgInput.value='';msgInput.style.height='auto';
+    sendBtn.disabled=true;
+    renderMsg('user',text);
+    showTyping();setAvatarState('thinking');
+
+    try{
+      const res = await fetch(API,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({message:text,session_id:sessionId}),
+      });
+      hideTyping();
+      if(!res.ok){const e=await res.json().catch(()=>({detail:`HTTP ${res.status}`}));throw new Error(e.detail||`HTTP ${res.status}`)}
+      const data = await res.json();
+      setAvatarState('idle');
+      renderMsg('bot',data.reply,data.audio||null);
+
+      // Update side panels
+      if(data.customer_data) updateCustomerPanel(data.customer_data);
+      if(data.order_data)    updateOrderPanel(data.order_data);
+      if(data.ticket_id)     updateTicketPanel(data.ticket_id);
+
+    }catch(err){
+      hideTyping();setAvatarState('idle');
+      renderMsg('bot','⚠️ Sorry, something went wrong. Please try again.');
+      showToast(`Error: ${err.message}`);
+    }finally{
+      isSendingMsg=false;
+      sendBtn.disabled=false;msgInput.focus();
+    }
+  }
+
+  // ── Input handlers ────────────────────────
+  sendBtn.addEventListener('click',()=>sendMessage(msgInput.value));
+  msgInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage(msgInput.value)}});
+  msgInput.addEventListener('input',()=>{sendBtn.disabled=!msgInput.value.trim();msgInput.style.height='auto';msgInput.style.height=Math.min(msgInput.scrollHeight,100)+'px'});
+  document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>sendMessage(c.dataset.msg)));
+
+  // ── Transcript normalization (spoken numbers → digits) ──
+  const WORD_TO_DIGIT={zero:'0',one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9'};
+
+  // Parse spoken digit words + "double" prefix into a numeric string.
+  // e.g. "double eight double zero one" → "88001"
+  //      "eight eight zero zero one"    → "88001"
+  function parseSpokenNumber(text){
+    const words=text.toLowerCase().trim().split(/\s+/);
+    let result='';
+    for(let i=0;i<words.length;i++){
+      if(words[i]==='double' && i+1<words.length && WORD_TO_DIGIT[words[i+1]]!==undefined){
+        const d=WORD_TO_DIGIT[words[i+1]];
+        result+=d+d;
+        i++; // skip the word after "double"
+      } else if(WORD_TO_DIGIT[words[i]]!==undefined){
+        result+=WORD_TO_DIGIT[words[i]];
+      } else if(/^\d+$/.test(words[i])){
+        result+=words[i]; // already a digit (e.g. from partial recognition)
+      }
+    }
+    return result;
+  }
+
+  function normalizeTranscript(raw){
+    let t=raw.trim();
+    // Handle "double <digit-word>" → repeated digit FIRST ("double eight" → "88")
+    t=t.replace(/\bdouble\s+(zero|one|two|three|four|five|six|seven|eight|nine)\b/gi,
+      (_,w)=>{ const d=WORD_TO_DIGIT[w.toLowerCase()]; return d+d; });
+    // Convert remaining spoken number words to digits
+    t=t.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine)\b/gi,m=>WORD_TO_DIGIT[m.toLowerCase()]);
+    // Collapse spaces between consecutive digits ("5 0 0 0 1" → "50001")
+    t=t.replace(/(\d)\s+(?=\d)/g,'$1');
+    // Remove filler/noise words
+    t=t.replace(/\b(um|uh|hmm|like|okay so|you know)\b/gi,'').replace(/\s{2,}/g,' ').trim();
+    return t;
+  }
+
+  // Order ID cleaner — uses parseSpokenNumber as primary strategy, digit-strip as fallback
+  function cleanOrderId(text){
+    const spoken=parseSpokenNumber(text);
+    if(spoken.length>=4) return spoken;
+    // Fallback: strip all non-digits
+    const digits=text.replace(/\D/g,'');
+    if(digits.length>=4) return digits;
+    return text;
+  }
+
+  // ── Voice Input (Web Speech API) — Continuous + Barge-in ──
+  const SpeechRec = window.SpeechRecognition||window.webkitSpeechRecognition;
+  let recognition=null, isListening=false;
+
+  function startListening(){
+    if(!recognition||!isCallActive||isListening) return;
+    try{recognition.start()}catch(e){console.warn('Recognition start:',e)}
+  }
+  function stopListening(){
+    if(!recognition) return;
+    try{recognition.stop()}catch(e){}
+  }
+
+  if(SpeechRec){
+    recognition=new SpeechRec();
+    recognition.lang='en-IN';
+    recognition.continuous=true;
+    recognition.interimResults=true;
+
+    recognition.onstart=()=>{
+      isListening=true;
+      micBtn.classList.add('recording');
+      msgInput.placeholder='🎤 Listening…';
+      if(!isBotSpeaking) setAvatarState('listening');
+    };
+
+    // ── Echo filter: check if transcript is the bot's own voice ──
+    function isEcho(text){
+      if(!lastBotResponse) return false;
+      const t = text.toLowerCase().trim();
+      if(t.length < 2) return true; // too short to be real input
+      // Check if the user transcript is a substring of the bot response (echo)
+      if(lastBotResponse.includes(t)) return true;
+      // Check if the bot response is echoed back as the transcript
+      if(t.includes(lastBotResponse.slice(0, Math.min(30, lastBotResponse.length)))) return true;
+      return false;
+    }
+
+    recognition.onresult=e=>{
+      let finalText='';
+      let interimText='';
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        if(e.results[i].isFinal){
+          finalText+=e.results[i][0].transcript+' ';
+        } else {
+          interimText+=e.results[i][0].transcript;
+        }
+      }
+
+      // Normalize both for display
+      const normFinal=normalizeTranscript(finalText);
+      const normInterim=normalizeTranscript(interimText);
+
+      // ── Smart barge-in during bot speech ──
+      if(isBotSpeaking){
+        const rawInput = (normFinal + ' ' + normInterim).trim();
+        // Ignore very short or echo input — not a real interruption
+        if(rawInput.length <= 3 || isEcho(rawInput)) return;
+        // Meaningful user speech detected → interrupt bot
+        stopAudio();
+        pendingText = '';
+        // Let the final text flow through to normal processing below
+        if(!normFinal.trim()) return; // interim only — interrupted but wait for final
+      }
+
+      // ── Echo filter for normal (non-barge-in) flow ──
+      if(normFinal.trim() && isEcho(normFinal.trim())) return;
+
+      // Visual feedback: show pending + current text
+      const display=(pendingText+' '+normFinal+' '+normInterim).replace(/\s+/g,' ').trim();
+      msgInput.value=display;
+      sendBtn.disabled=!display;
+      setAvatarState('listening');
+
+      // Only debounce-send on final results
+      if(normFinal.trim()){
+        pendingText=(pendingText+' '+normFinal).trim();
+        clearTimeout(sendTimer);
+        sendTimer=setTimeout(()=>{
+          const text=pendingText.trim();
+          pendingText='';
+          msgInput.value='';
+          if(text&&!isSendingMsg) sendMessage(text);
+        },400);
+      }
+    };
+
+    recognition.onend=()=>{
+      isListening=false;
+      micBtn.classList.remove('recording');
+      if(!isCallActive){
+        msgInput.placeholder='Type your message…';
+        setAvatarState('idle');
+        return;
+      }
+      // Auto-restart for continuous listening
+      setTimeout(()=>startListening(),250);
+    };
+
+    recognition.onerror=e=>{
+      isListening=false;
+      micBtn.classList.remove('recording');
+      // no-speech and aborted are normal — just restart
+      if(e.error==='no-speech'||e.error==='aborted'){
+        if(isCallActive) setTimeout(()=>startListening(),250);
+        return;
+      }
+      showToast(`Voice error: ${e.error}`);
+      if(isCallActive) setTimeout(()=>startListening(),1000);
+    };
+
+    // Mic button: manual toggle (visual indicator + fallback control)
+    micBtn.addEventListener('click',()=>{
+      if(!isCallActive) return;
+      if(isListening) stopListening();
+      else startListening();
+    });
+  }else{
+    micBtn.style.opacity='.35';micBtn.disabled=true;micBtn.title='Voice not supported';
+  }
+  </script>
+</body>
+</html>
